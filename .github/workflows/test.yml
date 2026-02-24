@@ -6,6 +6,8 @@ on:
     pull_request:
         branches:
             - "*"
+permissions:
+    contents: read
 jobs:
     test:
         # setup-python has no Ubuntu 26.04 builds for Python 3.8 or 3.9.
