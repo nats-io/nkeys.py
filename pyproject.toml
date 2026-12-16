@@ -7,7 +7,7 @@ name = "nkeys"
 authors = [
   { name="Waldemar Quevedo", email="wally@nats.io" },
 ]
-description = "A public-key signature system based on Ed25519 for the NATS ecosystem."
+description = "A public-key signature system based on Ed25519 and ML-DSA for the NATS ecosystem."
 dynamic = ["version"]
 readme = "README.md"
 license = { text = "Apache 2 License" }
@@ -27,6 +27,9 @@ classifiers = [
     'Programming Language :: Python :: Implementation :: CPython',
 ]
 dependencies = ["pynacl"]
+
+[project.optional-dependencies]
+pq = ["cryptography>=48"]
 
 [project.urls]
 "Homepage" = "https://github.com/nats-io/nkeys.py"
