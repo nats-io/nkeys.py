@@ -69,13 +69,19 @@ class NkeysTest(NatsTestCase):
 
     def test_from_seed_keypair_valid_prefix_byte(self):
         seeds = [
-            "SNAMLK2ZNL35WSMW37E7UD4VZ7ELPKW7DHC3BWBSD2GCZ7IUQQXZIORRBU",
-            "SCAMLK2ZNL35WSMW37E7UD4VZ7ELPKW7DHC3BWBSD2GCZ7IUQQXZIORRBU",
-            "SOAMLK2ZNL35WSMW37E7UD4VZ7ELPKW7DHC3BWBSD2GCZ7IUQQXZIORRBU",
+            "SNAMLK2ZNL35WSMW37E7UD4VZ7ELPKW7DHC3BWBSD2GCZ7IUQQXZIOUNCY",
+            "SCAMLK2ZNL35WSMW37E7UD4VZ7ELPKW7DHC3BWBSD2GCZ7IUQQXZIOWAA4",
+            "SOAMLK2ZNL35WSMW37E7UD4VZ7ELPKW7DHC3BWBSD2GCZ7IUQQXZIOUOWM",
             "SUAMLK2ZNL35WSMW37E7UD4VZ7ELPKW7DHC3BWBSD2GCZ7IUQQXZIORRBU"
         ]
         for seed in seeds:
             nkeys.from_seed(bytearray(seed.encode()))
+
+    def test_from_seed_keypair_bad_checksum(self):
+        # Changing the user role to server without recomputing the CRC.
+        seed = b'SNAMLK2ZNL35WSMW37E7UD4VZ7ELPKW7DHC3BWBSD2GCZ7IUQQXZIORRBU'
+        with self.assertRaises(nkeys.InvalidChecksumError):
+            nkeys.from_seed(seed)
 
     def test_from_seed_keypair_invalid_public_prefix_byte(self):
         seeds = [

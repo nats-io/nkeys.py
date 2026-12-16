@@ -1,0 +1,6 @@
+# Loading a key trims outer whitespace for Go compatibility. Strict decoding rejects it.
+v1:public/crlf/lf-end
+v1:public/crlf/crlf-end
+v1:public/crlf/lf-start
+v1:public/non-alphabet/space-end
+v1:pair/crlf/crlf-end

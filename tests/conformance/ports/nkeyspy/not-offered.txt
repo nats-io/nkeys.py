@@ -1,0 +1,17 @@
+# Curve strings can be decoded, but deriving X25519 key pairs is outside the signing API.
+v1:pair/valid/rfc7748-alice
+v1:pair/valid/rfc7748-bob
+v1:pair/valid/derived-5
+v1:pair/valid/derived-6
+
+# cryptography exposes randomized ML-DSA signing. The matrix checks those signatures.
+v2l2:sign_deterministic
+
+# Authenticated encryption requires X-Wing key derivation and the xkv2 box.
+v2l2:seal
+v2l2:seal_deterministic
+v2l2:open
+
+# NKeys does not parse or validate JWT claims.
+v2l3:jwt_verify
+v2l3:jwt_decode

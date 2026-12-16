@@ -5,17 +5,10 @@
 [![pypi](https://img.shields.io/pypi/v/nkeys.svg)](https://pypi.org/project/nkeys)
 [![Versions](https://img.shields.io/pypi/pyversions/nkeys.svg)](https://pypi.org/project/nkeys)
 
-A public-key signature system based on [Ed25519](https://ed25519.cr.yp.to/) for the NATS ecosystem.
-
-## About
-
-The NATS ecosystem will be moving to [Ed25519](https://ed25519.cr.yp.to/) keys for identity, authentication and authorization for entities such as Accounts, Users, Servers and Clusters.
-
-Ed25519 is fast and resistant to side channel attacks. Generation of a seed key is all that is needed to be stored and kept safe, as the seed can generate both the public and private keys.
-
-The NATS system will utilize Ed25519 keys, meaning that NATS systems will never store or even have access to any private keys. Authentication will utilize a random challenge response mechanism.
-
-Dealing with 32 byte and 64 byte raw keys can be challenging. NKEYS is designed to formulate keys in a much friendlier fashion and references work done in cryptocurrencies, specifically [Stellar](https://www.stellar.org/).	Bitcoin and others used a form of Base58 (or Base58Check) to encode raw keys. Stellar utilized a more traditional Base32 with a CRC16 and a version or prefix byte. NKEYS utilizes a similar format where the prefix will be 1 byte for public and private keys and will be 2 bytes for seeds. The base32 encoding of these prefixes will yield friendly human readable prefixes, e.g. '**N**' = server, '**C**' = cluster, '**O**' = operator, '**A**' = account, and '**U**' = user. '**P**' is used for private keys. For seeds, the first encoded prefix is '**S**', and the second character will be the type for the public key, e.g. "**SU**" is a seed for a user key pair, "**SA**" is a seed for an account key pair.
+NKeys for NATS supports Ed25519 and optional post-quantum ML-DSA signatures.
+A seed determines the key pair. Its prefix identifies the role (operator,
+account, user, server or cluster) and algorithm. Key strings use canonical
+unpadded Base32 with a CRC16 checksum.
 
 ## Installation
 
@@ -23,39 +16,69 @@ Dealing with 32 byte and 64 byte raw keys can be challenging. NKEYS is designed 
 pip install nkeys
 ```
 
+For ML-DSA signing and verification, install the optional dependency with
+a backend that supports ML-DSA (`cryptography` 48 or newer).
+
+```sh
+pip install 'nkeys[pq]'
+```
+
 ## Basic API Usage
 
 ```python
+from pathlib import Path
 import nkeys
-import os
 
-# Create an NKEYS KeyPair from a seed file.
-user = None
-with open("user.nkey", 'rb', buffering=0) as f:
-
-  # We compute the size of the file to allocate the required
-  # bytearray size in order to have control over the memory
-  # and be able to wipe it once the keys are not needed anymore.
-  seed = bytearray(os.fstat(f.fileno()).st_size)
-  f.readinto(seed)
-  user = nkeys.from_seed(seed)
-
-# Sign some data with the KeyPair user.
-data = b'arGTKH8q7XDmgy0'
-sig = user.sign(data)
-
-# Verify the signature
-try: 
-  user.verify(data, sig)
-except nkeys.InvalidSignatureError as e:
-  print("Error:", e)
-
-# Access the seed, the only thing that needs to be stored and kept safe.
-print(user.seed)
-
-# Remove any secrets that were in use by the KeyPair.
-user.wipe()
+user = nkeys.from_seed(Path("user.nkey").read_bytes())
+try:
+    data = b'arGTKH8q7XDmgy0'
+    signature = user.sign(data)
+    nkeys.verify(user.public_key, data, signature)
+finally:
+    # Drop references held by the key pair. Python cannot guarantee zeroization.
+    user.wipe()
 ```
+
+## Post-quantum keys
+
+`from_seed` recognizes both classical and ML-DSA seeds. To derive a user
+key pair from 32 random bytes, choose `ML_DSA_44`, `ML_DSA_65` or `ML_DSA_87`.
+The default remains Ed25519.
+
+```python
+import os
+import nkeys
+
+user = nkeys.from_raw_seed(os.urandom(32), nkeys.PREFIX_BYTE_USER, nkeys.ML_DSA_65)
+verifier = nkeys.from_public_key(user.public_key)
+
+nonce = b'PXoWU7zWAMt75FY'  # Use the nonce bytes from the server's INFO.
+signature = user.sign_nonce(nonce)
+verifier.verify_nonce(nonce, signature)
+```
+
+`sign_nonce` uses the NATS client authentication context for ML-DSA and
+plain signing for Ed25519. It returns raw signature bytes. For other protocols,
+pass the same `context` bytes to `sign` and `verify`. ML-DSA accepts up to
+255 bytes and defaults to the empty context. Ed25519 accepts only the empty
+context. Verification raises `InvalidSignatureError` on a mismatch.
+
+Use `user.public_key` for verification and bare NKey authentication.
+`user.id` is a compact hash ID for post-quantum keys and the public key
+itself for classical keys. Treat both `user.seed` and `user.private_key`
+as secrets.
+
+### Key strings
+
+`nkeys.decode(text)` strictly checks the encoding, header, length and CRC,
+returning the kind, prefix, algorithm and raw bytes. `nkeys.encode(*decoded)`
+reconstructs the canonical string. `from_seed` and `from_public_key` also
+accept surrounding whitespace. The two-value `decode_seed` API is for
+classical seeds. Use `decode(text, 'seed')` to retain the algorithm.
+
+The codec also recognizes X25519 and X-Wing + ML-DSA-44 strings. Curve
+key derivation and authenticated encryption are outside the signing API.
+See [conformance tests](tests/conformance/README.md) for interoperability checks.
 
 ## License
 
