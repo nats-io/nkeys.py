@@ -39,6 +39,23 @@ finally:
     user.wipe()
 ```
 
+## Generating keys
+
+Use `create_user()`, `create_account()`, `create_operator()`, `create_server()`
+or `create_cluster()` to generate a fresh signing key. Each call uses the
+operating system's random source. For a role selected at runtime, call
+`create_pair(prefix)`. All signing roles default to Ed25519.
+
+```python
+import nkeys
+
+account = nkeys.create_account()
+user = nkeys.create_user(algorithm=nkeys.ML_DSA_65)  # Requires nkeys[pq].
+```
+
+Save the seed securely if you need to recover the same key pair.
+`from_seed` and `from_raw_seed` load existing key material.
+
 ## Post-quantum keys
 
 `from_seed` recognizes both classical and ML-DSA seeds. To derive a user
