@@ -162,8 +162,10 @@ def encode(kind, prefix, algorithm, payload):
     return _frame(header + payload)
 
 
-def encode_seed(src, prefix, algorithm=ED25519):
+def encode_seed(src, prefix, algorithm=None):
     """Encode a 32-byte seed for a role and algorithm."""
+    if algorithm is None:
+        algorithm = X25519 if prefix == PREFIX_BYTE_CURVE else ED25519
     return encode('seed', prefix, algorithm, src)
 
 

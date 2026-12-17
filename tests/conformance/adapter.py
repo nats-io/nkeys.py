@@ -46,17 +46,16 @@ def keypair(req):
         try:
             return nkeys.from_raw_seed(seed, prefix, alg)
         except nkeys.InvalidAlgorithmError:
-            if prefix == nkeys.PREFIX_BYTE_CURVE and alg in (
-                    "x25519", "xwing-ml-dsa-44"):
-                raise NotImplementedError("curve key derivation")
+            if prefix == nkeys.PREFIX_BYTE_CURVE and alg == nkeys.XWING_ML_DSA_44:
+                raise NotImplementedError("X-Wing key derivation")
             raise
     seed = text(req, "seed")
     try:
         return nkeys.from_seed(seed)
     except nkeys.InvalidAlgorithmError:
         if nkeys.decode(seed, "seed",
-                        load=True).prefix == nkeys.PREFIX_BYTE_CURVE:
-            raise NotImplementedError("curve key derivation")
+                        load=True).algorithm == nkeys.XWING_ML_DSA_44:
+            raise NotImplementedError("X-Wing key derivation")
         raise
 
 

@@ -1,9 +1,3 @@
-# Curve strings can be decoded, but deriving X25519 key pairs is outside the signing API.
-v1:pair/valid/rfc7748-alice
-v1:pair/valid/rfc7748-bob
-v1:pair/valid/derived-5
-v1:pair/valid/derived-6
-
 # cryptography exposes randomized ML-DSA signing. The matrix checks those signatures.
 v2l2:sign_deterministic
 
