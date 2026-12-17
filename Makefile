@@ -1,41 +1,26 @@
-REPO_OWNER=nats-io
-PROJECT_NAME=nkeys.py
-SOURCE_CODE=nkeys
-
+.PHONY: help clean deps format check test ci watch
 
 help:
-	@cat $(MAKEFILE_LIST) | \
-	grep -E '^[a-zA-Z_-]+:.*?##' | \
-	sed "s/local-//" | \
-	sort | \
-	awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
-
+	@echo "Run make deps, make format, make check, make test or make ci"
 
 clean:
-	find . -name "*.py[co]" -delete
-
+	find src tests -name "*.py[co]" -delete
 
 deps:
-	pip install pipenv --upgrade
-	pipenv install --dev
-
+	uv sync --locked
 
 format:
-	yapf -i --recursive $(SOURCE_CODE)
-	yapf -i --recursive tests
+	uv run --locked yapf -i --recursive src/nkeys tests
 
+check:
+	uv run --locked yapf --recursive --diff src/nkeys tests
+	uv run --locked flake8 --ignore=W391 src/nkeys
+	uv run --locked mypy
 
 test:
-	yapf --recursive --diff $(SOURCE_CODE)
-	yapf --recursive --diff tests
-	mypy
-	flake8 ./$(SOURCE_CODE)/
-	pytest
+	uv run --locked pytest
 
-
-ci: deps
-	pipenv run flake8 --ignore=W391 ./$(SOURCE_CODE)/ 
-	pipenv run pytest -x -vv -s --continue-on-collection-errors
+ci: check test
 
 watch:
-	while true; do pipenv run pytest -v -s -x; sleep 10; done
+	while true; do uv run --locked pytest -v -s -x; sleep 10; done
