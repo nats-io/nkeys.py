@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.8", "3.9", "3.10", "3.11", "3.12"]
+        python-version: ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -27,5 +27,9 @@ jobs:
       - run: uv sync --locked --no-dev --group test
       - run: uv run --no-sync pytest -v
       - name: Test with ML-DSA
-        if: matrix.python-version == '3.12'
-        run: uv run --locked --no-dev --group test --extra pq pytest -v
+        if: matrix.python-version == '3.12' || matrix.python-version == '3.15'
+        run: |
+          uv sync --locked --no-dev --group test --extra pq
+          # The same suite skips PQ cases in base installs. Require the backend here.
+          uv run --no-sync python -c "from cryptography.hazmat.primitives.asymmetric import mldsa"
+          uv run --no-sync pytest -v

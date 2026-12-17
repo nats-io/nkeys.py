@@ -89,6 +89,7 @@ uv sync --locked
 make ci
 uv run --locked --extra pq pytest
 uv build --no-sources
+sh scripts/check-wheel.sh
 ```
 
 ## License
