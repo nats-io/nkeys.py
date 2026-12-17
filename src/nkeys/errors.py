@@ -99,3 +99,9 @@ class InvalidContextError(NkeysError):
 
     def __str__(self):
         return "nkeys: invalid signing context"
+
+
+class InvalidCiphertextError(NkeysError):
+
+    def __str__(self):
+        return "nkeys: invalid or unauthenticated ciphertext"

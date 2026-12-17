@@ -44,6 +44,7 @@ from .errors import (  # noqa: F401
     InvalidContextError, InvalidEncodingError, InvalidKeyError, InvalidKindError,
     InvalidLengthError, InvalidPrefixByteError, InvalidPublicKeyError, InvalidSeedError,
     InvalidSeedLengthError, InvalidSignatureError, PublicKeyOnlyError,
+    InvalidCiphertextError,
 )
 
 __version__ = '0.2.1'
@@ -157,6 +158,10 @@ def verify(public_nkey, input, sig, context=b''):
     return True
 
 
+_XKV1 = b'xkv1'
+_XKV1_MIN_SIZE = len(_XKV1) + nacl.public.Box.NONCE_SIZE + 16  # Poly1305 tag
+
+
 class KeyPair(object):
     """An NKey signing or X25519 key pair, optionally public only."""
 
@@ -263,6 +268,51 @@ class KeyPair(object):
         if self._seed is None:
             raise PublicKeyOnlyError()
         return self._seed
+
+    def _box(self, peer):
+        if self.algorithm != X25519:
+            raise InvalidAlgorithmError()
+        if getattr(self, '_keys', None) is None:
+            raise PublicKeyOnlyError()
+
+        # Go's legacy XKey peer decoder accepts line-wrapped public keys.
+        if isinstance(peer, str):
+            peer = peer.replace('\r', '').replace('\n', '')
+        elif isinstance(peer, (bytes, bytearray)):
+            peer = peer.replace(b'\r', b'').replace(b'\n', b'')
+        try:
+            key = decode(peer, 'public')
+            if key.algorithm != X25519:
+                raise InvalidPublicKeyError()
+            # libsodium checks the X25519 agreement and rejects low-order peers.
+            return nacl.public.Box(self._keys, nacl.public.PublicKey(key.raw))
+        except (NkeysError, nacl.exceptions.CryptoError):
+            raise InvalidPublicKeyError() from None
+
+    def seal(self, plaintext, recipient):
+        """Authenticate and encrypt bytes for an encoded X25519 public key.
+
+        PyNaCl generates a fresh nonce and returns nonce || tag || ciphertext.
+        """
+        if isinstance(plaintext, bytearray):
+            plaintext = bytes(plaintext)
+        if not isinstance(plaintext, bytes):
+            raise TypeError('plaintext must be bytes')
+        return _XKV1 + self._box(recipient).encrypt(plaintext)
+
+    def open(self, ciphertext, sender):
+        """Decrypt an xkv1 message authenticated by the sender's public key."""
+        if not isinstance(ciphertext, (bytes, bytearray)):
+            raise InvalidCiphertextError()
+        if len(ciphertext) < _XKV1_MIN_SIZE:
+            raise InvalidCiphertextError()
+        if not ciphertext.startswith(_XKV1):
+            raise InvalidCiphertextError()
+        box = self._box(sender)
+        try:
+            return box.decrypt(bytes(ciphertext[len(_XKV1):]))
+        except nacl.exceptions.CryptoError:
+            raise InvalidCiphertextError() from None
 
     def wipe(self):
         """Drop references to key material. Python cannot guarantee zeroization."""

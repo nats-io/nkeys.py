@@ -49,7 +49,10 @@ def keypair(req):
             if prefix == nkeys.PREFIX_BYTE_CURVE and alg == nkeys.XWING_ML_DSA_44:
                 raise NotImplementedError("X-Wing key derivation")
             raise
-    seed = text(req, "seed")
+    return pair_from_seed(text(req, "seed"))
+
+
+def pair_from_seed(seed):
     try:
         return nkeys.from_seed(seed)
     except nkeys.InvalidAlgorithmError:
@@ -112,8 +115,17 @@ def dispatch(req):
             return dict(valid=nkeys.verify(public, msg, sig, context=context))
         except nkeys.InvalidSignatureError:
             return dict(valid=False)
-    if op in ("seal", "open", "pem_import", "pem_export", "jwt_verify",
-              "jwt_decode"):
+    if op == "seal":
+        if "eseed" in req:
+            raise NotImplementedError("deterministic sealing")
+        sender = pair_from_seed(text(req, "sender_seed"))
+        pt = binascii.unhexlify(text(req, "pt"))
+        return dict(ct=sender.seal(pt, text(req, "recipient")).hex())
+    if op == "open":
+        recipient = pair_from_seed(text(req, "recipient_seed"))
+        ct = binascii.unhexlify(text(req, "ct"))
+        return dict(pt=recipient.open(ct, text(req, "sender")).hex())
+    if op in ("pem_import", "pem_export", "jwt_verify", "jwt_decode"):
         raise NotImplementedError(op)
     raise ValueError("unknown operation")
 

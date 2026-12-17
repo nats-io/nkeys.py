@@ -135,6 +135,19 @@ to load an existing SX seed. A curve key cannot sign or verify messages.
 The codec recognizes hybrid X-Wing + ML-DSA-44 strings, but key derivation
 for that algorithm is unavailable.
 
+Use a trusted peer's X25519 public key to encrypt or authenticate a
+message in the NATS `xkv1` format. Each call to `seal` generates a fresh
+nonce. If authentication fails, `open` raises `InvalidCiphertextError`.
+
+```python
+import nkeys
+
+alice = nkeys.create_curve_keys()
+bob = nkeys.create_curve_keys()
+encrypted = alice.seal(b'hello', bob.public_key)
+assert bob.open(encrypted, alice.public_key) == b'hello'
+```
+
 See [conformance tests](tests/conformance/README.md) for interoperability checks.
 
 ## Development

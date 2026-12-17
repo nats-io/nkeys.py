@@ -1,7 +1,7 @@
 # cryptography exposes randomized ML-DSA signing. The matrix checks those signatures.
 v2l2:sign_deterministic
 
-# Authenticated encryption requires X-Wing key derivation and the xkv2 box.
+# These cases exercise X-Wing (xkv2). Classical X25519 uses xkv1.
 v2l2:seal
 v2l2:seal_deterministic
 v2l2:open
