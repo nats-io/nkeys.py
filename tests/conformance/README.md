@@ -30,7 +30,9 @@ python -I "$NKEYS_SPEC/runner/run.py" \
 
 The runner checks key strings, signature verification and context handling.
 ML-DSA signing uses fresh randomness, so the signature and nonce matrices
-check interoperability by verification. The adapter reports deterministic
-ML-DSA signing, X-Wing key derivation, sealing, opening and JWT processing
-as unsupported. The five listed classical deviations cover outer whitespace
-accepted when loading a key, matching Go. Strict decoding rejects whitespace.
+check interoperability by verification. The adapter supports classical
+X25519 sealing and opening. The Layer 2 encryption vectors exercise only
+X-Wing (`xkv2`), so `tests/xkeys_test.py` checks the Go `xkv1` wire format.
+Deterministic ML-DSA signing, X-Wing and JWT processing remain unsupported.
+The five listed classical deviations cover outer whitespace accepted when
+loading a key, matching Go. Strict decoding rejects whitespace.
