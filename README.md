@@ -128,8 +128,13 @@ reconstructs the canonical string. `from_seed` and `from_public_key` also
 accept surrounding whitespace. The two-value `decode_seed` API is for
 classical seeds. Use `decode(text, 'seed')` to retain the algorithm.
 
-The codec also recognizes X25519 and X-Wing + ML-DSA-44 strings. Curve
-key derivation and authenticated encryption are outside the signing API.
+### Curve keys
+
+Use `create_curve_keys()` for a fresh X25519 key pair, or `from_seed()`
+to load an existing SX seed. A curve key cannot sign or verify messages.
+The codec recognizes hybrid X-Wing + ML-DSA-44 strings, but key derivation
+for that algorithm is unavailable.
+
 See [conformance tests](tests/conformance/README.md) for interoperability checks.
 
 ## Development

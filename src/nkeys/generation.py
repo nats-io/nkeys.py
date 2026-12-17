@@ -19,13 +19,14 @@ from .encoding import (
     ED25519,
     PREFIX_BYTE_ACCOUNT,
     PREFIX_BYTE_CLUSTER,
+    PREFIX_BYTE_CURVE,
     PREFIX_BYTE_OPERATOR,
     PREFIX_BYTE_SERVER,
     PREFIX_BYTE_USER,
 )
 
 
-def create_pair(prefix, algorithm=ED25519):
+def create_pair(prefix, algorithm=None):
     """Generate a key pair for a role. Use from_raw_seed for a known seed."""
     from . import from_raw_seed
 
@@ -55,3 +56,8 @@ def create_server(algorithm=ED25519):
 def create_cluster(algorithm=ED25519):
     """Generate a cluster signing key pair."""
     return create_pair(PREFIX_BYTE_CLUSTER, algorithm)
+
+
+def create_curve_keys():
+    """Generate a classical X25519 key pair."""
+    return create_pair(PREFIX_BYTE_CURVE)

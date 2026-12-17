@@ -13,11 +13,12 @@
 #
 
 import nacl.exceptions
+import nacl.public
 import nacl.signing
 
 from .generation import (  # noqa: F401
     create_account, create_cluster, create_operator, create_pair, create_server,
-    create_user,
+    create_user, create_curve_keys,
 )
 from .validation import (  # noqa: F401
     is_valid_account_id, is_valid_cluster_id, is_valid_curve_id, is_valid_id,
@@ -76,38 +77,46 @@ def _check_context(algorithm, context):
 
 
 def from_seed(seed):
-    """Load an encoded signing seed, detecting the algorithm from its header."""
+    """Load an encoded signing or X25519 seed."""
     try:
         key = decode(seed, 'seed', load=True)
     except (InvalidEncodingError, InvalidKindError, InvalidLengthError):
         raise InvalidSeedError() from None
     canonical = encode_seed(key.raw, key.prefix, key.algorithm)
     # Preserve a caller's writable seed buffer if it was already canonical.
-    return _signing_pair(
+    return _key_pair(
         seed if seed == canonical else canonical, key.raw, key.prefix,
         key.algorithm
     )
 
 
-def from_raw_seed(raw_seed, prefix, algorithm=ED25519):
-    """Derive a signing key pair from a 32-byte seed."""
+def from_raw_seed(raw_seed, prefix, algorithm=None):
+    """Derive a key pair, defaulting to X25519 for curves and Ed25519 otherwise."""
+    if algorithm is None:
+        algorithm = X25519 if prefix == PREFIX_BYTE_CURVE else ED25519
     if isinstance(raw_seed, bytearray):
         raw_seed = bytes(raw_seed)
     seed = encode_seed(raw_seed, prefix, algorithm)
-    return _signing_pair(seed, raw_seed, prefix, algorithm)
+    return _key_pair(seed, raw_seed, prefix, algorithm)
 
 
-def _signing_pair(seed, raw_seed, prefix, algorithm):
+def _private_key(raw_seed, algorithm):
     if algorithm == ED25519:
-        keys = nacl.signing.SigningKey(bytes(raw_seed))
-    else:
-        private_type, _ = _mldsa_types(algorithm)
-        keys = private_type.from_seed_bytes(raw_seed)
+        return nacl.signing.SigningKey(bytes(raw_seed))
+    if algorithm == X25519:
+        # An SX seed contains the private key bytes, without a KDF.
+        return nacl.public.PrivateKey(bytes(raw_seed))
+    private_type, _ = _mldsa_types(algorithm)
+    return private_type.from_seed_bytes(raw_seed)
+
+
+def _key_pair(seed, raw_seed, prefix, algorithm):
+    keys = _private_key(raw_seed, algorithm)
     return KeyPair(seed=seed, keys=keys, prefix=prefix, algorithm=algorithm)
 
 
 def from_public_key(public_nkey):
-    """Load an encoded public signing key for verification only."""
+    """Load an encoded public key without private key material."""
     return KeyPair(public_key=public_nkey)
 
 
@@ -125,6 +134,8 @@ def verifying_nkey_to_ed25519(public_nkey):
 def verify(public_nkey, input, sig, context=b''):
     """Return True for a valid signature or raise InvalidSignatureError."""
     key = decode(public_nkey, 'public', load=True)
+    if key.prefix == PREFIX_BYTE_CURVE:
+        raise InvalidAlgorithmError()
     _check_context(key.algorithm, context)
     if isinstance(sig, bytearray):
         sig = bytes(sig)
@@ -147,7 +158,7 @@ def verify(public_nkey, input, sig, context=b''):
 
 
 class KeyPair(object):
-    """An NKey signing key pair or verification-only public key."""
+    """An NKey signing or X25519 key pair, optionally public only."""
 
     def __init__(
         self,
@@ -161,7 +172,7 @@ class KeyPair(object):
     ):
         if public_key is not None:
             key = decode(public_key, 'public', load=True)
-            if key.prefix == PREFIX_BYTE_CURVE:
+            if key.algorithm == XWING_ML_DSA_44:
                 raise InvalidAlgorithmError()
             # Never select a nonce context from caller-supplied metadata.
             prefix, algorithm = key.prefix, key.algorithm
@@ -185,6 +196,8 @@ class KeyPair(object):
 
     def sign(self, input, context=b''):
         """Sign bytes. ML-DSA uses randomized signing and a FIPS 204 context."""
+        if self.algorithm == X25519:
+            raise InvalidAlgorithmError()
         if self._keys is None:
             raise CannotSignError()
         _check_context(self.algorithm, context)
@@ -210,10 +223,12 @@ class KeyPair(object):
 
     @property
     def public_key(self):
-        """The full encoded public key, suitable for signature verification."""
+        """The full encoded public key."""
         if self._public_key is None:
             if self.algorithm == ED25519:
                 raw = bytes(self._keys.verify_key)
+            elif self.algorithm == X25519:
+                raw = bytes(self._keys.public_key)
             else:
                 raw = self._keys.public_key().public_bytes_raw()
             self._public_key = encode(
@@ -234,6 +249,8 @@ class KeyPair(object):
                 raise PublicKeyOnlyError()
             if self.algorithm == ED25519:
                 raw = bytes(self._keys) + bytes(self._keys.verify_key)
+            elif self.algorithm == X25519:
+                raw = bytes(self._keys)
             else:
                 raw = self._keys.private_bytes_raw()
             self._private_key = encode('private', None, self.algorithm, raw)

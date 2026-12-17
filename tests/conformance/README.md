@@ -31,6 +31,6 @@ python -I "$NKEYS_SPEC/runner/run.py" \
 The runner checks key strings, signature verification and context handling.
 ML-DSA signing uses fresh randomness, so the signature and nonce matrices
 check interoperability by verification. The adapter reports deterministic
-ML-DSA signing, curve key derivation, sealing, opening and JWT processing
+ML-DSA signing, X-Wing key derivation, sealing, opening and JWT processing
 as unsupported. The five listed classical deviations cover outer whitespace
 accepted when loading a key, matching Go. Strict decoding rejects whitespace.
