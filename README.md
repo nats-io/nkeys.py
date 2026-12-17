@@ -39,6 +39,22 @@ finally:
     user.wipe()
 ```
 
+## Reading NATS credentials
+
+```python
+from pathlib import Path
+import nkeys
+
+contents = Path("user.creds").read_bytes()
+token = nkeys.parse_decorated_jwt(contents)
+user = nkeys.parse_decorated_user_nkey(contents)
+```
+
+The JWT helper returns compact text without verifying the token. It also
+accepts a bare JWT. The user key helper validates the seed role. Use
+`parse_decorated_nkey` to accept account and operator seeds as well.
+Both key helpers accept a bare seed or a labeled block.
+
 ## Generating keys
 
 Use `create_user()`, `create_account()`, `create_operator()`, `create_server()`
