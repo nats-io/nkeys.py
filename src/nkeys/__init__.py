@@ -19,6 +19,14 @@ from .generation import (  # noqa: F401
     create_account, create_cluster, create_operator, create_pair, create_server,
     create_user,
 )
+from .validation import (  # noqa: F401
+    is_valid_account_id, is_valid_cluster_id, is_valid_curve_id, is_valid_id,
+    is_valid_operator_id, is_valid_public_account_key,
+    is_valid_public_cluster_key, is_valid_public_curve_key,
+    is_valid_public_key, is_valid_public_operator_key,
+    is_valid_public_server_key, is_valid_public_user_key, is_valid_server_id,
+    is_valid_user_id, match_public_key_to_id,
+)
 from .encoding import (  # noqa: F401
     ED25519, ML_DSA_44, ML_DSA_65, ML_DSA_87, X25519, XWING_ML_DSA_44,
     PREFIX_BYTE_ACCOUNT, PREFIX_BYTE_CLUSTER, PREFIX_BYTE_CURVE,

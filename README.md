@@ -85,6 +85,25 @@ Use `user.public_key` for verification and bare NKey authentication.
 itself for classical keys. Treat both `user.seed` and `user.private_key`
 as secrets.
 
+### Checking keys and IDs
+
+`is_valid_public_key` requires a full key. `is_valid_id` accepts a classical
+public key or a compact PQ ID. Both take an optional role prefix. Helpers
+such as `is_valid_public_user_key` and `is_valid_account_id` select a role
+directly. These checks require canonical input, including no outer whitespace.
+
+```python
+import nkeys
+
+account = nkeys.create_account()
+assert nkeys.is_valid_public_account_key(account.public_key)
+assert nkeys.is_valid_account_id(account.id)
+nkeys.match_public_key_to_id(account.public_key, account.id)
+```
+
+`match_public_key_to_id` raises `NkeysError` on invalid input or a mismatch.
+Callers still decide which identities to trust.
+
 ### Key strings
 
 `nkeys.decode(text)` strictly checks the encoding, header, length and CRC,
