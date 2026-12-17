@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 # Exercise this checkout even when another version of nkeys is installed.
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 import nkeys  # noqa: E402
 
 PREFIXES = {

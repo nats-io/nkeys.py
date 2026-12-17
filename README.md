@@ -16,8 +16,8 @@ unpadded Base32 with a CRC16 checksum.
 pip install nkeys
 ```
 
-For ML-DSA signing and verification, install the optional dependency with
-a backend that supports ML-DSA (`cryptography` 48 or newer).
+The base package supports Python 3.8 and later. ML-DSA requires Python 3.9.2
+or later and a compatible backend (`cryptography` 48 or newer).
 
 ```sh
 pip install 'nkeys[pq]'
@@ -79,6 +79,17 @@ classical seeds. Use `decode(text, 'seed')` to retain the algorithm.
 The codec also recognizes X25519 and X-Wing + ML-DSA-44 strings. Curve
 key derivation and authenticated encryption are outside the signing API.
 See [conformance tests](tests/conformance/README.md) for interoperability checks.
+
+## Development
+
+Use uv to run the checks and tests from a checkout.
+
+```sh
+uv sync --locked
+make ci
+uv run --locked --extra pq pytest
+uv build --no-sources
+```
 
 ## License
 
